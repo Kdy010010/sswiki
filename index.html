@@ -1,0 +1,366 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>스타쉴드 위키</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Share+Tech+Mono&family=VT323&display=swap');
+
+  :root {
+    --blue: #0a1aff;
+    --blue-bright: #3355ff;
+    --blue-glow: #6688ff;
+    --blue-dim: #0010aa;
+    --bg: #000510;
+    --scan: rgba(0,20,255,0.04);
+    --text: #aabbff;
+    --text-bright: #ddeeff;
+    --danger: #ff2244;
+    --warn: #ffaa00;
+    --green: #00ff88;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Share Tech Mono', monospace;
+    min-height: 100vh;
+    overflow-x: hidden;
+    position: relative;
+  }
+
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background: repeating-linear-gradient(
+      0deg,
+      transparent,
+      transparent 2px,
+      rgba(0,0,30,0.3) 2px,
+      rgba(0,0,30,0.3) 4px
+    );
+    pointer-events: none;
+    z-index: 1000;
+  }
+
+  body::after {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background: radial-gradient(ellipse at center, transparent 60%, rgba(0,0,0,0.6) 100%);
+    pointer-events: none;
+    z-index: 999;
+    animation: vignette 0.15s steps(1) infinite;
+  }
+
+  @keyframes vignette {
+    0%, 95% { opacity: 1; }
+    96% { opacity: 0.85; }
+    97% { opacity: 1; }
+    98% { opacity: 0.9; }
+    100% { opacity: 1; }
+  }
+
+  .crt-flicker { animation: crtflicker 8s infinite; }
+
+  @keyframes crtflicker {
+    0%, 100% { opacity: 1; }
+    92% { opacity: 1; }
+    93% { opacity: 0.7; }
+    94% { opacity: 1; }
+    95% { opacity: 0.8; }
+    96% { opacity: 1; }
+  }
+
+  .container { max-width: 900px; margin: 0 auto; padding: 20px; min-height: 100vh; }
+
+  .header {
+    border: 1px solid var(--blue-dim);
+    border-bottom: 2px solid var(--blue);
+    padding: 12px 20px;
+    margin-bottom: 20px;
+    position: relative;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    background: rgba(0,10,40,0.5);
+  }
+
+  .header::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    height: 1px;
+    background: linear-gradient(90deg, transparent, var(--blue-glow), transparent);
+  }
+
+  .header-title {
+    font-family: 'VT323', monospace;
+    font-size: 1.4rem;
+    color: var(--blue-glow);
+    text-shadow: 0 0 10px var(--blue);
+    letter-spacing: 4px;
+  }
+
+  .header-info { font-size: 0.7rem; color: var(--blue-dim); text-align: right; line-height: 1.6; }
+
+  .blink { animation: blink 1s steps(1) infinite; }
+  @keyframes blink { 50% { opacity: 0; } }
+
+  .signal-panel {
+    border: 1px solid var(--blue-dim);
+    background: rgba(0,5,20,0.8);
+    padding: 10px;
+    margin-bottom: 16px;
+    position: relative;
+  }
+
+  .signal-label {
+    font-size: 0.65rem;
+    color: var(--blue-dim);
+    letter-spacing: 3px;
+    margin-bottom: 6px;
+    display: flex;
+    justify-content: space-between;
+  }
+
+  canvas { display: block; width: 100%; height: 80px; background: #000208; border: 1px solid #000a30; }
+
+  .signal-footer { display: flex; justify-content: space-between; margin-top: 5px; font-size: 0.6rem; color: #000a40; }
+
+  .morse-bar {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 8px 12px;
+    background: rgba(0,5,20,0.6);
+    border: 1px solid #000a30;
+    margin-bottom: 16px;
+    min-height: 36px;
+    letter-spacing: 2px;
+    color: var(--blue-glow);
+    font-family: 'VT323', monospace;
+    font-size: 1.1rem;
+  }
+
+  .morse-label { font-size: 0.6rem; color: var(--blue-dim); letter-spacing: 3px; white-space: nowrap; }
+
+  #morseDisplay { word-break: break-all; flex: 1; }
+
+  .terminal {
+    border: 1px solid var(--blue-dim);
+    background: rgba(0,5,20,0.9);
+    padding: 16px;
+    min-height: 400px;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .terminal::before {
+    content: 'TRANSMISSION LOG — FREQUENCY 1420.405 MHz';
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    padding: 4px 16px;
+    background: var(--blue-dim);
+    color: #8899ff;
+    font-size: 0.6rem;
+    letter-spacing: 3px;
+  }
+
+  .log { margin-top: 24px; display: flex; flex-direction: column; gap: 0; }
+
+  .line {
+    display: flex;
+    gap: 10px;
+    padding: 3px 0;
+    opacity: 0;
+    animation: none;
+    font-size: 0.85rem;
+    line-height: 1.5;
+    position: relative;
+  }
+
+  .line.show { animation: lineIn 0.1s forwards; }
+  @keyframes lineIn { to { opacity: 1; } }
+
+  .line.earth .sender { color: var(--blue-glow); }
+  .line.unknown .sender { color: var(--danger); text-shadow: 0 0 8px var(--danger); }
+  .line.marspolis .sender { color: var(--green); }
+  .line.system .sender { color: var(--warn); }
+  .line.system { color: var(--warn); font-family: 'VT323', monospace; font-size: 1rem; letter-spacing: 2px; }
+  .line.lost { color: var(--danger); font-family: 'VT323', monospace; font-size: 1.2rem; letter-spacing: 4px; text-align: center; justify-content: center; text-shadow: 0 0 20px var(--danger); }
+  .line.noise .sender { color: #334; }
+  .line.noise .msg { color: #223; filter: blur(0.5px); }
+
+  .sender { min-width: 100px; text-align: right; flex-shrink: 0; font-size: 0.75rem; letter-spacing: 1px; }
+  .colon { color: #334; flex-shrink: 0; }
+  .msg { flex: 1; }
+  .msg .cursor { display: inline-block; width: 8px; height: 14px; background: var(--text); animation: blink 0.5s steps(1) infinite; vertical-align: middle; }
+
+  .timestamp { font-size: 0.6rem; color: #001a44; flex-shrink: 0; align-self: center; }
+
+  .statusbar {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 6px 12px;
+    border: 1px solid #000a30;
+    border-top: none;
+    background: rgba(0,3,15,0.9);
+    font-size: 0.65rem;
+    color: #001a50;
+  }
+
+  .status-dot {
+    display: inline-block;
+    width: 6px; height: 6px;
+    border-radius: 50%;
+    background: var(--blue);
+    box-shadow: 0 0 6px var(--blue);
+    margin-right: 6px;
+    animation: pulse 2s ease-in-out infinite;
+  }
+  .status-dot.danger { background: var(--danger); box-shadow: 0 0 6px var(--danger); }
+  .status-dot.off { animation: none; background: #111; box-shadow: none; }
+
+  @keyframes pulse { 50% { opacity: 0.3; } }
+
+  .glitch-overlay {
+    position: fixed;
+    inset: 0;
+    pointer-events: none;
+    z-index: 500;
+    opacity: 0;
+    background: repeating-linear-gradient(
+      0deg,
+      rgba(0,0,100,0.03) 0px,
+      rgba(0,0,100,0.03) 1px,
+      transparent 1px,
+      transparent 4px
+    );
+  }
+
+  .glitch-overlay.active { animation: glitchAnim 0.3s steps(3) forwards; }
+
+  @keyframes glitchAnim {
+    0% { opacity: 0; transform: translateX(0); }
+    25% { opacity: 1; transform: translateX(-3px); }
+    50% { opacity: 0.5; transform: translateX(3px); }
+    75% { opacity: 1; transform: translateX(-1px); }
+    100% { opacity: 0; transform: translateX(0); }
+  }
+
+  #startBtn {
+    position: fixed;
+    inset: 0;
+    background: rgba(0,2,15,0.95);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    z-index: 2000;
+    cursor: pointer;
+    border: none;
+    color: var(--text);
+    font-family: 'Share Tech Mono', monospace;
+  }
+
+  #startBtn .btn-title {
+    font-family: 'VT323', monospace;
+    font-size: 3rem;
+    color: var(--blue-glow);
+    text-shadow: 0 0 30px var(--blue);
+    letter-spacing: 8px;
+    margin-bottom: 20px;
+    animation: startPulse 2s ease-in-out infinite;
+  }
+
+  @keyframes startPulse {
+    50% { text-shadow: 0 0 60px var(--blue), 0 0 100px var(--blue-dim); }
+  }
+
+  #startBtn .btn-sub { font-size: 0.8rem; color: var(--blue-dim); letter-spacing: 4px; animation: blink 1.5s steps(1) infinite; }
+  #startBtn .btn-classify { margin-top: 40px; font-size: 0.6rem; color: #001030; letter-spacing: 3px; }
+
+  /* SKIP button + fade (added for navigation to game) */
+  #skipBtn {
+    position: fixed;
+    top: 14px; right: 14px;
+    z-index: 2100;
+    padding: 8px 14px;
+    border: 1px solid var(--blue-glow);
+    background: rgba(0,10,40,0.8);
+    color: var(--blue-glow);
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 0.75rem;
+    letter-spacing: 3px;
+    cursor: pointer;
+    text-shadow: 0 0 8px var(--blue);
+  }
+  #skipBtn:hover { background: rgba(10,30,90,0.9); }
+
+  #fade {
+    position: fixed; inset: 0; background: #000;
+    opacity: 0; pointer-events: none; transition: opacity 0.6s ease;
+    z-index: 3000;
+  }
+  #fade.on { opacity: 1; pointer-events: auto; } 
+</style>
+</head>
+<body>
+<header class="top"><div class="topin"><div class="logo" id="logo">스쉴위키<small>스쉴 게임 위키</small></div><div class="search"><input id="search" placeholder="문서 검색" aria-label="문서 검색"></div><div class="topactions"><button class="btn" id="chatTop">토론방</button><button class="btn primary" id="newTop">문서 작성</button></div></div></header>
+<div class="layout"><aside class="side"><div><div class="shead">메뉴</div><button class="nav active" data-page="home">대문</button><button class="nav" data-page="all">모든 문서</button><button class="nav" data-page="chat">토론방</button><button class="nav" data-page="settings">설정</button></div><div class="netbox"><div><span id="netDot" class="dot"></span><b id="netText">릴레이 연결 중</b></div><div id="netDetail">자동 연결을 준비하고 있습니다.</div><div style="margin-top:10px">공개 위키 · 방 구분 없음</div></div></aside><main id="main" class="content"></main></div>
+<script type="module">
+// 위키: 단일 HTML 클라이언트. 서명은 nostr-tools(외부 CDN)로, 통신은 브라우저 WebSocket으로 수행.
+const APP='sswiki-global-v2', STORAGE='sswiki-v2:',DEFAULT_RELAYS=['wss://relay.damus.io','wss://nos.lol','wss://relay.primal.net'];
+const $=id=>document.getElementById(id), esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const saved=(k,fallback)=>{try{return JSON.parse(localStorage.getItem(STORAGE+k))??fallback}catch{return fallback}},store=(k,v)=>{try{localStorage.setItem(STORAGE+k,JSON.stringify(v))}catch{}};
+let relays=saved('relays',DEFAULT_RELAYS), nick=saved('nickname','익명'), identity=saved('secret',null), cryptoApi=null,secretBytes=null,pubkey='',view='home',current='',editing=false,dirty=false,tab='code',query='',netStatus='',pending=new Map();
+let docs=new Map(Object.entries(saved('docs',{}))),messages=new Map(Object.entries(saved('messages',{}))),wsMap=new Map(),sessionSub='wiki-'+Math.random().toString(36).slice(2),channel=null,seen=new Set(),queue=[];
+const newest=()=>[...docs.entries()].sort((a,b)=>(b[1].created_at||0)-(a[1].created_at||0));
+function persist(){store('docs',Object.fromEntries(docs));store('messages',Object.fromEntries([...messages.entries()].sort((a,b)=>b[1].created_at-a[1].created_at).slice(0,300)))}
+function hashName(k){return k.slice(0,7)}
+function ago(t){if(!t)return '날짜 없음';return new Date(t*1000).toLocaleString('ko-KR')}
+function connected(){return [...wsMap.values()].filter(w=>w.readyState===1).length}
+function networkUI(){const n=connected();$('netDot').className='dot '+(n?'ok':'off');$('netText').textContent=n?`연결됨 (${n}개)`:'연결 대기';$('netDetail').textContent=n?`공개 릴레이 ${relays.length}개 중 ${n}개 연결`:'공개 릴레이 연결을 재시도합니다.';const s=$('syncHint');if(s)s.textContent=n?'릴레이 연결됨 · 변경사항을 공개 네트워크에 전송':'오프라인 · 로컬에 저장되며 연결 시 전송 시도';}
+function setStatus(msg){netStatus=msg;let el=$('status');if(el)el.textContent=msg}
+function slugOf(title){return title.trim().toLowerCase().replace(/\s+/g,'-').slice(0,100)}
+function choose(v,id=''){if(dirty&&!confirm('저장하지 않은 변경사항이 있습니다. 이동할까요?'))return;dirty=false;view=v;current=id;editing=false;query='';$('search').value='';render();history.replaceState(null,'',`#${encodeURIComponent(v)}${id?'/'+encodeURIComponent(id):''}`)}
+function renderNav(){document.querySelectorAll('.nav').forEach(e=>e.classList.toggle('active',e.dataset.page===(view==='article'||view==='edit'?'all':view)))}
+function docCard(id,d){return `<button class="doc" data-open="${esc(id)}"><b>${esc(d.title||id)}</b><p>${esc(d.description||'HTML · CSS · JavaScript 문서')}</p><p style="margin-top:9px">${ago(d.created_at)} · ${esc(d.nick||'익명')}</p></button>`}
+function render(){renderNav();let main=$('main');
+if(view==='home'){main.innerHTML=`<section class="hero"><h1>위키에 오신 것을 환영합니다</h1><p>누구나 문서를 만들고 수정할 수 있는 공개 위키입니다. 문서에 HTML, CSS, JavaScript를 작성할 수 있고, 토론방에서 실시간으로 대화할 수 있습니다.</p><div class="toolbar" style="margin-top:20px"><button class="btn primary" data-new>새 문서 만들기</button><button class="btn" data-go="all">문서 둘러보기</button></div></section><section class="panel"><div class="between"><h2>최근 수정 문서</h2><span class="count">${docs.size}개 문서</span></div><div class="doclist">${newest().slice(0,12).map(([id,d])=>docCard(id,d)).join('')||'<div class="empty">아직 등록된 문서가 없습니다. 첫 문서를 작성해 보세요.</div>'}</div></section><section class="panel"><div class="between"><h2>토론방</h2><button class="btn small" data-go="chat">들어가기</button></div><p class="muted">모든 이용자가 함께 참여하는 하나의 공개 실시간 채팅방입니다.</p></section>`}
+else if(view==='all'){const found=newest().filter(([id,d])=>(d.title+' '+id+' '+(d.description||'')).toLowerCase().includes(query.toLowerCase()));main.innerHTML=`<section class="panel"><div class="between"><h1>모든 문서</h1><button class="btn primary" data-new>문서 작성</button></div><p class="muted">${found.length}개 문서${query?' · 검색 결과':''}</p><div class="doclist">${found.map(([id,d])=>docCard(id,d)).join('')||'<div class="empty">해당하는 문서가 없습니다.</div>'}</div></section>`}
+else if(view==='article'){const d=docs.get(current);if(!d){view='all';return render()}main.innerHTML=`<section class="panel"><div class="between"><div><h1 class="articleTitle">${esc(d.title)}</h1><div class="muted">마지막 수정: ${ago(d.created_at)} · ${esc(d.nick||'익명')}</div></div><div class="toolbar"><button class="btn" data-export-doc>HTML 내보내기</button><button class="btn primary" data-edit>편집</button></div></div><div class="info">문서의 HTML/CSS/JavaScript는 안전을 위해 격리된 미리보기 영역에서 실행됩니다. 외부 문서 코드는 주의해서 열어 주세요.</div><iframe id="articleFrame" class="preview" sandbox="allow-scripts" title="문서 미리보기" referrerpolicy="no-referrer"></iframe></section>`;$('articleFrame').srcdoc=d.html||''}
+else if(view==='edit'){const d=docs.get(current)||{title:'',html:sampleHTML(),description:''};main.innerHTML=`<section class="panel"><div class="between"><h1>${docs.has(current)?'문서 편집':'새 문서 작성'}</h1><button class="btn" data-cancel>취소</button></div><label for="title">문서 제목</label><input class="editorInput" id="title" maxlength="120" placeholder="문서 제목을 입력하세요" value="${esc(d.title)}"><label for="desc">간단한 설명 (선택)</label><input class="editorInput" id="desc" maxlength="200" placeholder="문서 요약" value="${esc(d.description||'')}"><div class="between"><b>문서 내용</b><span class="smalltext">HTML · CSS · JavaScript 사용 가능</span></div><div class="tabs"><button class="tab ${tab==='code'?'active':''}" data-tab="code">코드 편집</button><button class="tab ${tab==='preview'?'active':''}" data-tab="preview">미리보기</button></div><textarea id="code" class="editor ${tab==='preview'?'hide':''}" spellcheck="false" aria-label="HTML 코드 편집"></textarea><iframe id="editFrame" class="preview ${tab==='preview'?'':'hide'}" sandbox="allow-scripts" title="문서 미리보기" referrerpolicy="no-referrer"></iframe><div class="info">모든 문서와 토론 메시지는 공개 릴레이에 게시됩니다. 개인정보나 비밀 정보를 작성하지 마세요. 여러 사람이 동시에 편집하면 마지막으로 수신한 저장본이 우선될 수 있습니다.</div><div class="between"><div id="status" class="statusline"></div><div class="toolbar"><button class="btn" data-cancel>취소</button><button class="btn primary" id="saveBtn">문서 저장</button></div></div></section>`;$('code').value=d.html||'';if(tab==='preview')$('editFrame').srcdoc=d.html||'';$('title').addEventListener('input',()=>dirty=true);$('desc').addEventListener('input',()=>dirty=true);$('code').addEventListener('input',()=>dirty=true);$('code').addEventListener('keydown',e=>{if(e.key==='Tab'){e.preventDefault();const s=e.target.selectionStart;e.target.setRangeText('  ',s,e.target.selectionEnd,'end')}});}
+else if(view==='chat'){let rows=[...messages.values()].sort((a,b)=>(a.created_at-b.created_at)||a.id.localeCompare(b.id)).slice(-150);main.innerHTML=`<section class="panel"><div class="between"><div><h1>토론방</h1><p class="muted">모든 이용자가 참여하는 공개 실시간 채팅방입니다.</p></div><span class="pill">전체 공용</span></div><div class="between" style="margin-bottom:12px"><label class="smalltext">표시 이름 <input id="nick" class="editorInput name" maxlength="24" value="${esc(nick)}" placeholder="닉네임" style="margin:0 0 0 7px"></label><span class="smalltext" id="syncHint"></span></div><div class="chatlog" id="chatlog" role="log" aria-live="polite">${rows.length?rows.map(m=>messageHTML(m)).join(''):'<div class="empty">아직 대화가 없습니다. 첫 메시지를 남겨 보세요.</div>'}</div><form id="chatForm" class="chatbox"><input id="chatInput" maxlength="2000" autocomplete="off" placeholder="메시지를 입력하세요" required><button class="btn primary" type="submit">전송</button></form><div id="status" class="statusline"></div><p class="smalltext">문자 메시지만 표시되며 HTML은 실행되지 않습니다. 메시지는 공개 릴레이에 저장될 수 있습니다.</p></section>`;const log=$('chatlog');log.scrollTop=log.scrollHeight;$('nick').addEventListener('change',e=>{nick=e.target.value.trim().slice(0,24)||'익명';store('nickname',nick)});$('chatForm').addEventListener('submit',sendChat);networkUI()}
+else if(view==='settings'){main.innerHTML=`<section class="panel"><h1>설정</h1><p class="muted">공개 릴레이와 사용자 표시 이름을 설정합니다.</p><div class="settingsGrid"><label>표시 이름<input id="settingNick" value="${esc(nick)}" maxlength="24"></label><label>내 공개 식별자<input readonly value="${esc(pubkey?pubkey.slice(0,24)+'…':'연결 준비 중')}"></label><label style="grid-column:1/-1">릴레이 주소 (한 줄에 하나)<textarea id="relayInput">${esc(relays.join('\n'))}</textarea></label></div><div class="toolbar"><button class="btn primary" data-settings-save>설정 저장 및 재연결</button><button class="btn" data-export>내 로컬 데이터 백업</button><button class="btn" data-import>백업 가져오기</button><input id="importInput" class="hide" type="file" accept=".json,application/json"></div><div class="info"><b>연결 방식</b><p>웹 브라우저가 여러 Nostr 공개 릴레이에 WebSocket으로 직접 연결합니다. 계정 가입이나 별도 방 만들기는 필요하지 않습니다.</p><p>통신은 인터넷과 외부 릴레이 운영 상태에 의존합니다. 파일은 하나이지만 외부 서명 라이브러리를 인터넷에서 불러옵니다. 릴레이별 보존 기간·첨부 용량·접속 정책은 다르며 전송이 거부될 수도 있습니다.</p><p class="warning">이 위키는 완전한 Wikipedia형 공동 편집 서버가 아닙니다. 저장 시점별 버전을 병합하지 않으며, 여러 사람이 동시에 수정하면 충돌할 수 있습니다. 공개 릴레이의 데이터를 삭제할 수 있다고 보장할 수 없습니다.</p></div><div id="status" class="statusline"></div></section>`;$('importInput').addEventListener('change',importData)}
+}
+function sampleHTML(){return `<!doctype html>\n<html lang="ko">\n<head>\n<meta charset="UTF-8">\n<style>\n  body { font-family: system-ui, sans-serif; margin: 32px; color: #26334a; }\n  h1 { color: #245da7; }\n  .box { padding: 16px; background: #edf4ff; border-radius: 8px; }\n</style>\n</head>\n<body>\n  <h1>새 문서</h1>\n  <p>내용을 자유롭게 작성하세요.</p>\n  <div class="box">HTML, CSS, JavaScript를 사용할 수 있습니다.</div>\n  <script>console.log('ㅄ위키 문서 스크립 실행');<\/script>\n</body>\n</html>`}
+function messageHTML(m){return `<div class="msg ${m.pubkey===pubkey?'mine':''}"><div class="msghead"><b>${esc(m.nick||'익명')}</b> · ${ago(m.created_at)}</div><div class="msgbody">${esc(m.body||'')}</div></div>`}
+function refreshChat(){if(view!=='chat')return;const l=$('chatlog');if(!l)return;const near=l.scrollHeight-l.scrollTop-l.clientHeight<100;const rows=[...messages.values()].sort((a,b)=>(a.created_at-b.created_at)||a.id.localeCompare(b.id)).slice(-150);l.innerHTML=rows.map(messageHTML).join('')||'<div class="empty">아직 대화가 없습니다.</div>';if(near)l.scrollTop=l.scrollHeight}
+function edit(id=''){view='edit';current=id;tab='code';dirty=false;render();if(!id)$('title')?.focus()}
+async function saveDoc(){let title=$('title').value.trim(),html=$('code').value,desc=$('desc').value.trim();if(!title)return setStatus('문서 제목을 입력하세요.');if(html.length>60000)return setStatus('문서 크기가 너무 큽니다. 60,000자 이내로 줄이세요.');const id=current||slugOf(title);if(!current&&docs.has(id))return setStatus('같은 제목의 문서가 있습니다. 기존 문서를 편집하세요.');const doc={title,html,description:desc,nick,created_at:Math.floor(Date.now()/1000),pubkey,id:'local-'+Date.now(),slug:id};docs.set(id,doc);persist();dirty=false;const payload={type:'document',slug:id,title,html,description:desc,nick};const success=await publish(payload,30023,[['d',id]]);view='article';current=id;render();if(!success)alert('로컬에는 저장되었지만, 릴레이 전송은 실패하거나 대기 중입니다. 인터넷 연결을 확인하세요.');}
+async function sendChat(e){e.preventDefault();const el=$('chatInput'),body=el.value.trim();if(!body)return;nick=$('nick').value.trim().slice(0,24)||'익명';store('nickname',nick);el.value='';const t=Math.floor(Date.now()/1000),fake='local-'+Date.now()+Math.random(),m={id:fake,pubkey,nick,body,created_at:t};messages.set(fake,m);persist();refreshChat();const ok=await publish({type:'chat',nick,body},1,[]);if(ok){messages.delete(fake);persist();refreshChat()}else setStatus('전송에 실패했습니다. 연결 상태를 확인하세요.')}
+function handleEvent(ev){if(!ev||!Array.isArray(ev.tags)||!ev.tags.some(x=>x[0]==='t'&&x[1]===APP)||seen.has(ev.id))return;seen.add(ev.id);if(seen.size>2500)seen.clear();if((ev.content||'').length>100000)return;let data;try{data=JSON.parse(ev.content)}catch{return}if(ev.kind===30023&&data.type==='document'){const id=typeof data.slug==='string'?data.slug.slice(0,100):'';if(!id||typeof data.title!=='string'||typeof data.html!=='string'||data.html.length>60000)return;const old=docs.get(id);if(!old||ev.created_at>(old.created_at||0)||(ev.created_at===old.created_at&&ev.id>old.id)){if(view==='edit'&&current===id&&dirty)setStatus('다른 사용자가 이 문서를 수정했습니다. 편집 내용이 충돌할 수 있습니다.');docs.set(id,{title:data.title.slice(0,120),html:data.html,description:String(data.description||'').slice(0,200),nick:String(data.nick||'익명').slice(0,24),created_at:ev.created_at,pubkey:ev.pubkey,id:ev.id,slug:id});persist();if(view==='all'||view==='home'||(view==='article'&&current===id))render()}}
+if(ev.kind===1&&data.type==='chat'&&typeof data.body==='string'&&data.body.length<=2000){messages.set(ev.id,{id:ev.id,pubkey:ev.pubkey,nick:String(data.nick||'익명').slice(0,24),body:data.body,created_at:ev.created_at});persist();refreshChat()}}
+async function initCrypto(){try{const api=await import('https://esm.sh/nostr-tools@2.23.8/pure?bundle');cryptoApi=api;let bytes;if(identity&&/^[a-f0-9]{64}$/i.test(identity)){bytes=Uint8Array.from(identity.match(/.{2}/g).map(x=>parseInt(x,16)))}else{bytes=api.generateSecretKey();identity=[...bytes].map(n=>n.toString(16).padStart(2,'0')).join('');store('secret',identity)}pubkey=api.getPublicKey(bytes);secretBytes=bytes;connectAll();if(view==='settings')render()}catch(e){setStatus('서명 라이브러리 로드 실패: 인터넷 또는 CDN 접근을 확인하세요.');console.error(e);networkUI()}}
+function connectAll(){for(const ws of wsMap.values())try{ws.close()}catch{}wsMap.clear();for(const uri of relays){if(!/^wss:\/\/[^\s/]+/i.test(uri))continue;try{const ws=new WebSocket(uri);wsMap.set(uri,ws);ws.onopen=()=>{ws.send(JSON.stringify(['REQ',sessionSub,{kinds:[1,30023],'#t':[APP],limit:500}]));networkUI();flushQueue()};ws.onmessage=e=>{let msg;try{msg=JSON.parse(e.data)}catch{return}if(msg[0]==='EVENT'&&msg[1]===sessionSub){const ev=msg[2];if(ev&&cryptoApi?.verifyEvent?.(ev))handleEvent(ev)}else if(msg[0]==='OK'){const p=pending.get(msg[1]);if(p){if(msg[2])p.ok=true;p.replies++;if(p.ok)p.resolve(true);else if(p.replies>=p.expected)p.resolve(false)}}};ws.onclose=()=>{networkUI();if(wsMap.get(uri)===ws)setTimeout(()=>{if(relays.includes(uri))reconnectOne(uri)},3500+Math.random()*3500)};ws.onerror=()=>networkUI()}catch(e){console.warn(uri,e)}}networkUI()}
+function reconnectOne(uri){if(!cryptoApi)return;const old=wsMap.get(uri);if(old?.readyState===1||old?.readyState===0)return;try{const w=new WebSocket(uri);wsMap.set(uri,w);w.onopen=()=>{w.send(JSON.stringify(['REQ',sessionSub,{kinds:[1,30023],'#t':[APP],limit:500}]));networkUI();flushQueue()};w.onmessage=e=>{let m;try{m=JSON.parse(e.data)}catch{return}if(m[0]==='EVENT'&&m[1]===sessionSub&&cryptoApi.verifyEvent(m[2]))handleEvent(m[2]);else if(m[0]==='OK'){const p=pending.get(m[1]);if(p){if(m[2]){p.ok=true;p.resolve(true)}else if(++p.replies>=p.expected)p.resolve(false)}}};w.onerror=()=>networkUI();w.onclose=()=>{networkUI();if(wsMap.get(uri)===w)setTimeout(()=>reconnectOne(uri),5000+Math.random()*5000)}}catch{}}
+function flushQueue(){if(!connected())return;const old=queue.splice(0);for(const ev of old)sendSigned(ev)}
+function sendSigned(ev){const open=[...wsMap.values()].filter(w=>w.readyState===1);if(!open.length){if(!queue.some(x=>x.id===ev.id))queue.push(ev);return Promise.resolve(false)}return new Promise(resolve=>{let finished=false;const done=ok=>{if(!finished){finished=true;pending.delete(ev.id);resolve(ok)}};pending.set(ev.id,{resolve:done,expected:open.length,replies:0,ok:false});for(const ws of open)try{ws.send(JSON.stringify(['EVENT',ev]))}catch{}setTimeout(()=>done(false),6000)})}
+async function publish(payload,kind,extra){if(!cryptoApi){setStatus('네트워크 서명을 준비 중입니다.');return false}try{const e=cryptoApi.finalizeEvent({kind,created_at:Math.floor(Date.now()/1000),tags:[['t',APP],...extra],content:JSON.stringify(payload)},secretBytes);handleEvent(e);channel?.postMessage({event:e});const ok=await sendSigned(e);if(!ok)setStatus('릴레이가 게시를 확인하지 않았습니다.');return ok}catch(ex){console.error(ex);setStatus('게시 오류: '+ex.message);return false}}
+function download(content,filename,type){const blob=new Blob([content],{type});const url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=filename;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000)}
+function exportData(){download(JSON.stringify({version:1,docs:Object.fromEntries(docs),messages:Object.fromEntries(messages),nickname:nick},null,2),'스쉴위키-백업.json','application/json')}
+async function importData(e){const f=e.target.files?.[0];if(!f)return;try{const x=JSON.parse(await f.text());if(x.docs&&typeof x.docs==='object')for(const [k,v] of Object.entries(x.docs))if(v&&typeof v.html==='string')docs.set(k,v);if(x.messages&&typeof x.messages==='object')for(const [k,v] of Object.entries(x.messages))messages.set(k,v);persist();setStatus('로컬 데이터 가져오기를 완료했습니다. 공개 릴레이에는 자동으로 재게시하지 않습니다.');}catch{setStatus('백업 파일을 읽지 못했습니다.')}}
+$('main').addEventListener('click',async e=>{const target=e.target.closest('button');if(!target)return;if(target.hasAttribute('data-open'))choose('article',target.dataset.open);else if(target.hasAttribute('data-new'))edit();else if(target.hasAttribute('data-go'))choose(target.dataset.go);else if(target.hasAttribute('data-edit'))edit(current);else if(target.hasAttribute('data-cancel'))choose(current&&docs.has(current)?'article':'all',current);else if(target.hasAttribute('data-tab')){if(tab===target.dataset.tab)return;const t=$('title')?.value,d=$('desc')?.value,h=$('code')?.value;tab=target.dataset.tab;document.querySelectorAll('.tab').forEach(b=>b.classList.toggle('active',b.dataset.tab===tab));$('code').classList.toggle('hide',tab==='preview');$('editFrame').classList.toggle('hide',tab!=='preview');if(tab==='preview')$('editFrame').srcdoc=h}else if(target.id==='saveBtn')await saveDoc();else if(target.hasAttribute('data-export-doc')){const d=docs.get(current);if(d)download(d.html,(d.title||'문서').replace(/[\\/:*?"<>|]/g,'_')+'.html','text/html;charset=utf-8')}else if(target.hasAttribute('data-export'))exportData();else if(target.hasAttribute('data-import'))$('importInput').click();else if(target.hasAttribute('data-settings-save')){nick=$('settingNick').value.trim().slice(0,24)||'익명';store('nickname',nick);const lines=$('relayInput').value.split(/\r?\n/).map(x=>x.trim()).filter(x=>/^wss:\/\/[^\s]+$/.test(x));if(!lines.length)return setStatus('wss://로 시작하는 릴레이 주소를 입력하세요.');relays=[...new Set(lines)].slice(0,8);store('relays',relays);connectAll();setStatus('설정을 저장하고 재연결했습니다.')}});
+$('logo').addEventListener('click',()=>choose('home'));$('chatTop').addEventListener('click',()=>choose('chat'));$('newTop').addEventListener('click',()=>{if(dirty&&!confirm('저장되지 않은 내용이 있습니다. 새 문서를 열까요?'))return;edit()});document.querySelectorAll('[data-page]').forEach(e=>e.addEventListener('click',()=>choose(e.dataset.page)));
+$('search').addEventListener('input',e=>{query=e.target.value;if(view!=='all'){view='all';render()}else render()});window.addEventListener('beforeunload',e=>{if(dirty){e.preventDefault();e.returnValue=''}});
+try{channel=new BroadcastChannel(APP);channel.onmessage=e=>{if(e.data?.event)handleEvent(e.data.event)}}catch{}
+try{let fragment=decodeURIComponent(location.hash.slice(1)).split('/');if(['home','all','chat','settings','article'].includes(fragment[0])){view=fragment[0];current=fragment[1]||''}}catch{}
+render();networkUI();initCrypto();
+</script>
+</body></html>
